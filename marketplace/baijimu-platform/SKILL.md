@@ -1,7 +1,7 @@
 ---
 name: baijimu-platform
-description: 使用百积木构建、分发和运行业务包（Bundle），将专业知识、业务流程和工具能力交付给团队或企业。平台提供企业级 AI Coding 能力和办公基础设施，支撑业务包的构建、交付与协作使用。通过官方文档理解流程，通过本机 baijimu CLI 执行。
-version: 2.1.0
+description: 使用百积木构建、分发和运行业务包（Bundle），将专业知识、业务流程和工具能力交付给团队或企业。平台提供企业级 AI Coding 能力和办公基础设施，支撑业务包的构建、交付与协作使用。通过官方文档理解流程，通过本机 baijimu 执行。
+version: 2.2.0
 author: Baijimu
 license: MIT-0
 platforms: [openclaw, hermes]
@@ -36,7 +36,7 @@ Bundle 不声明其他 Bundle 的安装依赖，资源之间通过运行时引�
 ## 如何开展任务
 
 1. 根据用户目标按需读取 <https://docs.baijimu.com/>。不知道页面路径时，从 <https://docs.baijimu.com/llms.txt> 或 <https://docs.baijimu.com/docs-manifest.json> 定位相关 Markdown、Schema 和示例。
-2. 运行 `baijimu --version` 和 `baijimu --help`，再沿当前任务所需的命令路径逐级读取 `--help`，确认实际命令与参数。CLI 不在 `PATH` 时，检查官方安装位置：Windows 为 `$env:LOCALAPPDATA\Baijimu\bin\baijimu.exe`，macOS/Linux 为 `~/.local/bin/baijimu`。未安装时提示用户安装，不静默下载。
+2. 运行 `baijimu --version` 和 `baijimu --help`，再沿当前任务所需的命令路径逐级读取 `--help`，确认实际命令与参数。`baijimu` 不在 `PATH` 时，检查官方安装位置：Windows 为 `$env:LOCALAPPDATA\Baijimu\bin\baijimu.exe`，macOS/Linux 为 `~/.local/bin/baijimu`。未安装时提示用户安装，不静默下载。
 3. 访问工作区资源前运行 `baijimu auth status --verify`；未登录时使用 `baijimu auth login`。从当前平台查询准确目标、权限与状态；项目源码按官方 Git 流程检出和修改，遵守项目实际分支策略；Runtime 调用参数从当前方法定义读取。
 4. 在用户授权范围内执行，并回查结果。开发任务包含相应的验证、交付与正式入口验证，不能把提交、构建或版本创建成功当作完整任务完成。
 
@@ -50,10 +50,20 @@ Bundle 不声明其他 Bundle 的安装依赖，资源之间通过运行时引�
 
 需要使用平台能力时，先读取所选 Runtime 的服务目录和方法定义。Runtime 列表只描述运行实例，Bundle 资源列表描述资源身份；可调用的方法从 Runtime service 入口发现。全量服务发现不要求先指定 Bundle，Bundle 来源可作为筛选；调用前读取准确方法的参数及返回合同。当前资源查询以资源 Owner 的结果为准，安装记录单独用于安装状态和审计。
 
-`FORBIDDEN` 不足以证明账号没有项目权限。保留服务端原始错误码，并核对 CLI 实际使用的工作区、任务上下文和目标项目；本地缺少目标凭据、工作区范围不符和项目授权失败分别说明。CLI JSON 的标准输出保留 Owner 错误，标准错误中的请求上下文用于诊断，二者都应读取；不输出凭据。
+`FORBIDDEN` 不足以证明账号没有项目权限。保留服务端原始错误码，并核对 `baijimu` 实际使用的工作区、任务上下文和目标项目；本地缺少目标凭据、工作区范围不符和项目授权失败分别说明。`baijimu` 的 JSON 标准输出保留 Owner 错误，标准错误中的请求上下文用于诊断，二者都应读取；不输出凭据。
+
+## 新建正式 Bundle 后自动建档
+
+用本技能成功创建正式 Bundle 后，默认在同一作者工作区为它建立产品档案。用户要求跳过、测试包、临时验收包和一次性包均跳过。安装、购买、发布、升级和日常修改不触发建档。存量包按用户指定范围处理。
+
+1. 从创建回执取得准确标识，在作者目录核实工作区、来源环境和 Bundle 身份。创建结果不明时先回查。不要按名称或安装记录推断归属。
+2. 用 `baijimu runtime service list` 在该工作区查找 `product_management`，核实服务来自已安装的 AI 产品管理 Bundle。未安装时跳过，继续开发。来源不明、多个候选、权限不足或合同不符时停止建档并说明原因。
+3. 用 `baijimu runtime service get` 读取所需方法的当前合同，直接用 `baijimu runtime service call` 执行。通过 `listProductBundles` 按来源环境和 Bundle 标识查关联，用 `listProducts` 核实产品。已有明确关联就复用，遇到冲突不要擅自改绑。
+4. 需要登记时按合同调用 `saveProductBundle`。用作者目录资料和用户明确的业务目标建档（`ensure`），明确指定已有产品时关联（`link`），缺少目标和有效描述时仅登记待关联（`register`）。不要按同名合并或另调创建产品的方法，不传入凭据或私人对话。
+5. 写入后回查关联和产品目录，分别报告 Bundle 创建结果与产品编号、待关联或跳过原因。超时或冲突先回查，建档失败不得重复创建 Bundle。后续开发可按关联的产品编号用 `readProduct` 查阅功能树与产品决策。
 
 ## 执行边界
 
-官方文档定义产品流程，本机 CLI 帮助定义执行参数，平台实时查询定义资源身份和状态。三者不一致时保留实际错误并说明缺口，不猜测标识或参数，不通过内部 API、手工数据库或服务器修改绕过产品流程。
+官方文档定义产品流程，本机 `baijimu` 帮助定义执行参数，平台实时查询定义资源身份和状态。三者不一致时保留实际错误并说明缺口，不猜测标识或参数，不通过内部 API、手工数据库或服务器修改绕过产品流程。
 
 不输出或直接编辑认证凭据。删除、卸载、回滚、重置、覆盖远端内容、产生费用或向外部发送消息前，确认用户已明确授权准确目标与操作。
